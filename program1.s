@@ -8,9 +8,11 @@
 
 	.text
 	
-_start:	ldr	r1, =dispvals	@ Load address of values into register
+_start:	
+	ldr	r1, =dispvals	@ Load address of values into register
 
-loop:	mov	r0, #0		@ Set and get number from stdin
+loop:	
+	mov	r0, #0		@ Set and get number from stdin
 	swi	0x6c
 	
 	add 	r2, r1, r0		@ add number to address to get offset for byte
@@ -37,6 +39,7 @@ loop:	mov	r0, #0		@ Set and get number from stdin
 	@ I did notice on my first run-through that I accidentally put the words in big endian order.
 	@ Luckily it was a quick fix!
 
-dispvals:	.word	0xEACE60ED
+dispvals:	
+	.word	0xEACE60ED
 	.word	0xE1AFAB63
 	.word	0x0000EBEF
