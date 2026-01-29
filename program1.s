@@ -4,26 +4,32 @@
 	@  Written by Griffin Siebert
 	@  1/29/2026
 	@
+	@  This program aims to update a single
+	@  seven-segment display based on an
+	@  integer read from stdin. Does not
+	@  check for or handle invalid input.
+	@  Designed for integers between 0-9.
+	@
 	@ ======================================
 
+
 	.text
-	
 _start:	
 	ldr	r1, =dispvals	@ Load address of values into register
 
 loop:	
-	mov	r0, #0		@ Set and get number from stdin
+	mov	r0, #0		@ Set file handler to 0 and read number from stdin
 	swi	0x6c
 	
-	add 	r2, r1, r0		@ add number to address to get offset for byte
-	ldrb	r0, [r2]		@ load said byte to r0
+	add 	r2, r1, r0		@ add number to address to get the offset where byte is
+	ldrb	r0, [r2]		@ load said byte from the offset to r0
 	swi	0x200		@ Display 7-segment in formation from byte
-	b	loop		@ Do not pass go do not collect two hundred dollars
+	b	loop		@ Go directly to loop - Do not pass go and do not collect two hundred dollars
 
 	.data
 	
 	@ I did the math to figure out which combination of OR-ing bytes makes each number on the display
-	@ This way I can just have a couple words of memory and iterate through each byte from an offset to
+	@ This way I can just have a couple words of memory and iterate through each byte by an offset to
 	@ display the right value.
 	@ 0: 11101101 - 0xED
 	@ 1: 01100000 - 0x60
