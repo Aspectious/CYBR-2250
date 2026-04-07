@@ -85,45 +85,67 @@ exp_loop_end:
 	.global byte_at
 	.type byte_at, %function
 byte_at:
-	stmfd sp!, {r2-r4,lr} @ Store important registers
+	stmfd sp!, {r2-r5,lr} @ Store important registers
 
-	@ Load the byte value of the array pointer shifted to the index position. ldrb does not require alignment, so this works 
-	ldrb r2, [r1, r0]
+	@ My approach involves parsing the four bytes afterwards by addition, and incrementing a counter for a count. 
+	@ Then I can just check the least significant bit to see if they are odd or even.
+	mov r2, #0 @ Going to handle the int representation of the four bytes
+	mov r3, #0 @ Buffer to load into
+	mov r4, #0 @ Going to store the count of how many bits are set.
+	add r5, r0, r1 @ Create a pointer that is offset by r0 from the address in r1
+
+	ldrb r3, [r5, #1] @Load first byte after (8ths place)
+	cmp r3, #0x31 @ Check if byte is a one
+	addeq r2, r2, #8 @ Add 8 to r2 if so
+	addeq r4, r4, #1 @ And increment r4 if the bit is set
+
+	@ And now we repeat for the remaining bytes.
+
+	ldrb r3, [r5, #2]
+	cmp r3, #0x31
+	addeq r2, r2, #4
+	addeq r4, r4, #1
+
+	ldrb r3, [r5, #3]
+	cmp r3, #0x31
+	addeq r2, r2, #2
+	addeq r4, r4, #1
 	
-	@ Now bit-shift it right by three so that we have the data inside the byte aligned properly
-	lsr r2, #3
+	ldrb r3, [r5, #4]
+	cmp r3, #0x31
+	addeq r2, r2, #1
+	addeq r4, r4, #1
 
-	@ I thought about multiple ways to check each bit, but ultimately decided on using TST and a mask for the four bits and counting the number on.
-	MOV	r3, #0
-	addne	r3, r3, #1
-	tst	r2, #1
-	addne	r3, r3, #1
-	tst	r2, #2
-	addne	r3, r3, #1
-	tst	r2, #4
-	addne	r3, r3, #1
-	TST r2, #8
+	@ Now we can use that byte's value, given that the value of the byte at [r5] is correct.
 
-	@ Now we can just AND the r3 register by 1 to check if the number of bits are even or not. 
-	@ If the value of the fifth bit does not match then we return "E". Otherwise keep going.
-	AND r3, r3, #1 @ Sets r3 to whether r3 is even or not
-	LSL r3, #4     @ Shift left by 4 to align with value in r2
-	AND r4, r2, #16 @ Get the masked value of the fifth bit
-	cmp r3, r4	@ Check whether they are equal
+	@ Also, Now we can just AND the r4 register by 1 to check if the number of bits are even or not. 
+
+	@ If the value of the first bit does not match then we return "E". Otherwise keep going.
+	AND r4, r4, #1 @ Sets r3 to whether r3 is even or not
+	@ Note: This sets the value to 0 if they are even and 1 if not, which is the inverse of what we want
+	@ I fixed this by just using a compare and two move instructions
+	cmp r4, #0
+	moveq r4, #1
+	movne r4, #0
+
+	mov r3, #0
+	ldrb r3, [r5] @ Now Lets check what the bit is set to (Stored as one or zero in r3)
+	cmp r3, #0x31
+	moveq r3, #1
+	movne r3, #0
+
+	cmp r3, r4    @ And finally we check the two bits to see if they match
 	beq vat_noerr 	@ Jump to finishing instructions if they match, otherwise set r3 to ascii "e" and jump to end
 
-	mov r0, #69 @ Set r0 to error letter
+	mov r0, #0x45  @ Set r0 to error letter
 	b vat_end    @ Jump to end
 	
 vat_noerr:
-	@ Lets parse the value of those four bits into an integer, as then we can add thirty to it and its offsets matches the ascii table.
-	@ Saves us the step of hardcoding values, but we need to test each bit again.
-	@ Correction, I am just going to AND the register with a mask of 0x0F as it should let the register should just be an integer
-	AND r2, r2, #15
-	ADD r2, r2, #0x30
+	@ Lets add thirty (in hex) to our parsed value so that they match with an ascii value, and we can return it safely.
+	add r2, r2, #0x30
 	mov r0, r2
 vat_end:
-	ldmfd sp!, {r2-r4,pc}
+	ldmfd sp!, {r2-r5,pc}
 	
 
 
