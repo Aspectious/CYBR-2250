@@ -1,0 +1,5 @@
+A ha   mob   omaHa
+      step    on no pets
+     X
+No lemon    No melon
+And lastly this is not a palindrome at all
